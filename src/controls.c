@@ -8,12 +8,25 @@ static const uint32_t REPEAT_MOVE_MS     = 120;
 static const uint32_t DEBOUNCE_ROTATE_MS = 200;
 static const uint32_t DEBOUNCE_DROP_MS   = 300;
 
-static const gpio_num_t PIN_JOY_LEFT   = GPIO_NUM_18; // Сигнал "Влево"
-static const gpio_num_t PIN_JOY_RIGHT  = GPIO_NUM_19; // Сигнал "Вправо"
-static const gpio_num_t PIN_JOY_UP     = GPIO_NUM_21; // Сигнал "Вверх / Поворот"
-static const gpio_num_t PIN_JOY_DOWN   = GPIO_NUM_22; // Сигнал "Вниз / Сброс"
-static const gpio_num_t PIN_JOY_CENTER = GPIO_NUM_23; // Сигнал "Пауза"
-static const gpio_num_t PIN_JOY_RESET  = GPIO_NUM_27; // Сигнал "Перезапуск (RST)"
+static const gpio_num_t PIN_JOY_LEFT   = GPIO_NUM_18;
+static const gpio_num_t PIN_JOY_RIGHT  = GPIO_NUM_19;
+static const gpio_num_t PIN_JOY_UP     = GPIO_NUM_21;
+static const gpio_num_t PIN_JOY_DOWN   = GPIO_NUM_22;
+static const gpio_num_t PIN_JOY_CENTER = GPIO_NUM_23;
+static const gpio_num_t PIN_JOY_RESET  = GPIO_NUM_27;
+
+static bool is_button_triggered(gpio_num_t const pin,
+                                uint32_t const now_ms,
+                                uint32_t *const last_time_ms,
+                                uint32_t const debounce_ms) {
+    if (gpio_get_level(pin) == 0) {
+        if (now_ms - *last_time_ms > debounce_ms) {
+            *last_time_ms = now_ms;
+            return true;
+        }
+    }
+    return false;
+}
 
 esp_err_t controls_init(struct controls *const ctrl) {
     ctrl->pin_left = PIN_JOY_LEFT;
@@ -48,43 +61,23 @@ esp_err_t controls_init(struct controls *const ctrl) {
 }
 
 enum control_action controls_poll(struct controls *const ctrl, uint32_t const now_ms) {
-    if (gpio_get_level(ctrl->pin_reset) == 0) {
-        if (now_ms - ctrl->last_reset_ms > DEBOUNCE_RESET_MS) {
-            ctrl->last_reset_ms = now_ms;
-            return ACTION_RESET;
-        }
+    if (is_button_triggered(ctrl->pin_reset, now_ms, &ctrl->last_reset_ms, DEBOUNCE_RESET_MS)) {
+        return ACTION_RESET;
     }
-
-    if (gpio_get_level(ctrl->pin_center) == 0) {
-        if (now_ms - ctrl->last_pause_ms > DEBOUNCE_PAUSE_MS) {
-            ctrl->last_pause_ms = now_ms;
-            return ACTION_PAUSE;
-        }
+    if (is_button_triggered(ctrl->pin_center, now_ms, &ctrl->last_pause_ms, DEBOUNCE_PAUSE_MS)) {
+        return ACTION_PAUSE;
     }
-
-    if (now_ms - ctrl->last_move_ms > REPEAT_MOVE_MS) {
-        if (gpio_get_level(ctrl->pin_left) == 0) {
-            ctrl->last_move_ms = now_ms;
-            return ACTION_LEFT;
-        }
-        if (gpio_get_level(ctrl->pin_right) == 0) {
-            ctrl->last_move_ms = now_ms;
-            return ACTION_RIGHT;
-        }
+    if (is_button_triggered(ctrl->pin_left, now_ms, &ctrl->last_move_ms, REPEAT_MOVE_MS)) {
+        return ACTION_LEFT;
     }
-
-    if (gpio_get_level(ctrl->pin_up) == 0) {
-        if (now_ms - ctrl->last_rot_ms > DEBOUNCE_ROTATE_MS) {
-            ctrl->last_rot_ms = now_ms;
-            return ACTION_ROTATE;
-        }
+    if (is_button_triggered(ctrl->pin_right, now_ms, &ctrl->last_move_ms, REPEAT_MOVE_MS)) {
+        return ACTION_RIGHT;
     }
-
-    if (gpio_get_level(ctrl->pin_down) == 0) {
-        if (now_ms - ctrl->last_drop_ms > DEBOUNCE_DROP_MS) {
-            ctrl->last_drop_ms = now_ms;
-            return ACTION_HARD_DROP;
-        }
+    if (is_button_triggered(ctrl->pin_up, now_ms, &ctrl->last_rot_ms, DEBOUNCE_ROTATE_MS)) {
+        return ACTION_ROTATE;
+    }
+    if (is_button_triggered(ctrl->pin_down, now_ms, &ctrl->last_drop_ms, DEBOUNCE_DROP_MS)) {
+        return ACTION_HARD_DROP;
     }
 
     return ACTION_NONE;
