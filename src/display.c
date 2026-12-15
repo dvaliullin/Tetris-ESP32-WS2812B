@@ -1,11 +1,10 @@
 #include "display.h"
 
-static const uint32_t RMT_TICKS_RESOLUTION_HZ = 10 * 1000 * 1000; // 10 МГц (1 тик = 100 нс)
+static const uint32_t RMT_TICKS_RESOLUTION_HZ = 10 * 1000 * 1000;
 static const size_t   RMT_MEM_BLOCK_SYMBOLS   = 64;
 static const size_t   RMT_QUEUE_DEPTH         = 4;
 static const int      RMT_WAIT_TIMEOUT_MS     = 100;
 
-// Тайминги WS2812B: T0H=400нс, T0L=900нс, T1H=900нс, T1L=400нс
 static const uint32_t WS2812_T0H_TICKS = 4;
 static const uint32_t WS2812_T0L_TICKS = 9;
 static const uint32_t WS2812_T1H_TICKS = 9;
@@ -28,6 +27,13 @@ static size_t calculate_led_index(size_t const x, size_t const y) {
         return (inv_y * FIELD_WIDTH) + x;
     }
     return (inv_y * FIELD_WIDTH) + (FIELD_WIDTH - 1 - x);
+}
+
+static void set_pixel_in_buffer(struct display *const disp, size_t const x, size_t const y, struct rgb_color const color) {
+    const size_t led_idx = calculate_led_index(x, y);
+    disp->grb_buffer[led_idx * 3 + 0] = color.g;
+    disp->grb_buffer[led_idx * 3 + 1] = color.r;
+    disp->grb_buffer[led_idx * 3 + 2] = color.b;
 }
 
 esp_err_t display_init(struct display *const disp, gpio_num_t const gpio_pin) {
@@ -66,12 +72,7 @@ void display_render_game(struct display *const disp, const struct game *const ga
     for (size_t y = 0; y < FIELD_HEIGHT; ++y) {
         for (size_t x = 0; x < FIELD_WIDTH; ++x) {
             const uint8_t cell_color = game_get_cell(game, x, y);
-            const struct rgb_color color = PALETTE[cell_color];
-            const size_t led_idx = calculate_led_index(x, y);
-
-            disp->grb_buffer[led_idx * 3 + 0] = color.g;
-            disp->grb_buffer[led_idx * 3 + 1] = color.r;
-            disp->grb_buffer[led_idx * 3 + 2] = color.b;
+            set_pixel_in_buffer(disp, x, y, PALETTE[cell_color]);
         }
     }
     display_show(disp);
@@ -81,12 +82,8 @@ void display_fill_row(struct display *const disp, size_t const row, uint8_t cons
     if (row >= FIELD_HEIGHT || color_id >= COLOR_PALETTE_SIZE) {
         return;
     }
-    const struct rgb_color color = PALETTE[color_id];
     for (size_t x = 0; x < FIELD_WIDTH; ++x) {
-        const size_t led_idx = calculate_led_index(x, row);
-        disp->grb_buffer[led_idx * 3 + 0] = color.g;
-        disp->grb_buffer[led_idx * 3 + 1] = color.r;
-        disp->grb_buffer[led_idx * 3 + 2] = color.b;
+        set_pixel_in_buffer(disp, x, row, PALETTE[color_id]);
     }
     display_show(disp);
 }
