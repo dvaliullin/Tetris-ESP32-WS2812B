@@ -1,10 +1,10 @@
-idf_component_register(SRCS "game.c"
-                            "controls.c"
+idf_component_register(SRCS "app.c"
                             "audio.c"
+                            "controls.c"
                             "display.c"
-                            "app.c"
+                            "game.c"
                             "main.c"
-                       INCLUDE_DIRS "."
+                       INCLUDE_DIRS "../include"
                        REQUIRES driver 
                                 esp_driver_ledc 
                                 esp_driver_rmt 
