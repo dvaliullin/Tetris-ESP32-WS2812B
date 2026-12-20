@@ -4,11 +4,11 @@
 
 Проект разработан полностью на **языке С (C99)** под фреймворк **ESP-IDF v6.x**.
 
-![reset](assets/reset.gif)
-
-![gameplay](assets/gameplay.gif)
-
-![gameover](assets/gameover.gif)
+<p align="center">
+  <img src="assets/reset.gif" width="32%" />
+  <img src="assets/gameplay.gif" width="32%" />
+  <img src="assets/gameover.gif" width="32%" />
+</p>
 
 ---
 
