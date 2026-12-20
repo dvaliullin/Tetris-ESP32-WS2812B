@@ -4,6 +4,12 @@
 
 Проект разработан полностью на **языке С (C99)** под фреймворк **ESP-IDF v6.x**.
 
+![reset](assets/reset.gif)
+
+![gameplay](assets/gameplay.gif)
+
+![gameover](assets/gameover.gif)
+
 ---
 
 ## 📁 Структура проекта
